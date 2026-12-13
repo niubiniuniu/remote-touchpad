@@ -1,0 +1,664 @@
+/*
+ * Modified: "chalkboard" look. The phone is a piece of classroom board:
+ * slate green, chalk-white type, yellow chalk for the one action that
+ * matters on each page, pink chalk for errors. Fingers leave a fading
+ * chalk trail on the touchpad (chalk.mjs).
+ */
+
+@font-face {
+    font-family: "icon";
+    src: url("icon.woff") format("woff");
+}
+
+:root {
+    --board: #24382F;
+    --board-deep: #1B2B24;
+    --board-raised: #2E463B;
+    --chalk: #EEF1EA;
+    --dust: #9FB2A6;
+    --line: rgba(238, 241, 234, 0.16);
+    --line-strong: rgba(238, 241, 234, 0.28);
+    --yellow: #F2D46B;
+    --pink: #F0A39B;
+    --radius-key: 10px;
+    --radius-btn: 12px;
+    --font: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "HONOR Sans CN", "Noto Sans CJK SC",
+        "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.hidden {
+    display: none !important;
+}
+
+html {
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.5;
+    -moz-user-select: none;
+    -webkit-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    background-color: var(--board);
+    background-image: url(tex.png);
+    background-blend-mode: soft-light;
+    color: var(--chalk);
+    touch-action: none;
+    overflow: hidden;
+}
+
+html,
+body,
+.scene {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
+
+.scene {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    gap: 1.25rem;
+    padding: calc(1rem + var(--safe-top)) 1.25rem calc(1rem + var(--safe-bottom));
+}
+
+h1,
+h2,
+p {
+    margin: 0;
+    font-weight: normal;
+    word-wrap: break-word;
+}
+
+h1 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+}
+
+h2 {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.title {
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.lead {
+    font-size: 1rem;
+    color: var(--dust);
+    max-width: 22rem;
+}
+
+.message-scene .lead {
+    text-align: center;
+}
+
+p.background {
+    color: var(--chalk);
+    opacity: 0.08;
+    font-weight: 600;
+    font-size: 4rem;
+    pointer-events: none;
+}
+
+/* ---------- Buttons ---------- */
+
+button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--chalk);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease-out, transform 0.08s ease-out;
+}
+
+button:focus {
+    outline: none;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--yellow);
+    outline-offset: 2px;
+}
+
+/* Feedback for presses (ui.mjs adds .click) */
+button.click,
+button:active {
+    transform: scale(0.97);
+    transition: none;
+}
+
+.btn {
+    width: min(22rem, 100%);
+    min-height: 3.25rem;
+    padding: 0.7rem 1.25rem;
+    border-radius: var(--radius-btn);
+    border: 1.5px solid var(--line);
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.btn.primary {
+    background-color: var(--yellow);
+    border-color: var(--yellow);
+    color: var(--board-deep);
+}
+
+.btn.quiet {
+    border-color: transparent;
+    color: var(--dust);
+    font-weight: normal;
+    min-height: 2.75rem;
+}
+
+.pill {
+    height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 1.25rem;
+    background-color: var(--board-raised);
+    font-size: 0.95rem;
+}
+
+/* ---------- Request: access code / ask for approval ---------- */
+
+.form-scene {
+    justify-content: flex-start;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+
+.sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: min(22rem, 100%);
+    margin: auto 0;
+    padding: 1.5rem 0;
+}
+
+.sheet h1 {
+    margin-bottom: -0.25rem;
+}
+
+.code-cells {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+}
+
+.code-cells .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 3 / 4;
+    border-radius: 8px;
+    border: 1.5px solid var(--line-strong);
+    background-color: var(--board-deep);
+    font-size: 1.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.15s ease-out;
+}
+
+/* Groups of four, like the computer shows the code */
+.code-cells .cell.gap {
+    margin-left: 0.6rem;
+}
+
+.code-cells.focused .cell.current {
+    border-color: var(--yellow);
+}
+
+.code-cells.invalid .cell {
+    border-color: var(--pink);
+}
+
+/* The real input lies over the cells: autofill, paste and the numeric
+   keyboard work as usual; the cells show its value. */
+.code-cells input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    opacity: 0;
+    font-size: 16px; /* no zoom on iOS */
+    color: transparent;
+    caret-color: transparent;
+    background: transparent;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.error {
+    color: var(--pink);
+    font-size: 0.95rem;
+}
+
+.alt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding-top: 1.5rem;
+    border-top: 1.5px dashed var(--line);
+}
+
+.alt .lead {
+    margin-top: -0.4rem;
+}
+
+.field {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--radius-btn);
+    border: 1.5px solid var(--line);
+    background-color: var(--board-deep);
+    color: var(--chalk);
+    font: inherit;
+    font-size: 16px;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.field::placeholder {
+    color: var(--dust);
+    opacity: 0.8;
+}
+
+/* ---------- Waiting for approval ---------- */
+
+.check-code {
+    font-size: 4.5rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.2em;
+    margin-right: -0.2em;
+    color: var(--yellow);
+    font-variant-numeric: tabular-nums;
+}
+
+#pending .btn,
+#rejected .btn,
+#closed .btn {
+    margin-top: 0.5rem;
+}
+
+/* ---------- Touchpad ---------- */
+
+#pad {
+    justify-content: center;
+    padding: calc(0.75rem + var(--safe-top)) 0.75rem calc(0.75rem + var(--safe-bottom));
+    gap: 0;
+}
+
+/* The board surface: a recessed slab with a frame, drawn on the scene
+   itself (its own element must stay the touch target). */
+#pad::before {
+    content: "";
+    position: absolute;
+    inset: calc(0.75rem + var(--safe-top)) 0.75rem calc(5.25rem + var(--safe-bottom));
+    border-radius: 18px;
+    background-color: var(--board-deep);
+    box-shadow:
+        inset 0 2px 14px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(238, 241, 234, 0.07);
+    pointer-events: none;
+}
+
+.pad-hint {
+    position: relative;
+    margin-bottom: 4.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    text-align: center;
+    color: var(--chalk);
+    opacity: 0.3;
+    font-size: 0.95rem;
+    pointer-events: none;
+    transition: opacity 0.6s ease-out;
+}
+
+#pad.used .pad-hint {
+    opacity: 0.12;
+}
+
+.chalk-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.chalk-dot {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(238, 241, 234, 0.55) 0%, rgba(238, 241, 234, 0.18) 45%, rgba(238, 241, 234, 0) 70%);
+    animation: chalk-fade 0.7s ease-out forwards;
+    pointer-events: none;
+}
+
+@keyframes chalk-fade {
+    to {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+}
+
+.dock {
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + var(--safe-bottom));
+    display: flex;
+    gap: 0.5rem;
+    height: 3.75rem;
+}
+
+.dock button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    border-radius: var(--radius-key);
+    background-color: var(--board-raised);
+    border-bottom: 3px solid rgba(0, 0, 0, 0.28);
+    font-size: 0.8rem;
+    color: var(--chalk);
+}
+
+.dock svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- Files ---------- */
+
+#files {
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 1rem;
+}
+
+#files > * {
+    width: min(26rem, 100%);
+    max-width: none;
+    align-self: center;
+    box-sizing: border-box;
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 2.75rem;
+}
+
+.bar h1 {
+    font-size: 1.25rem;
+}
+
+.link-status {
+    padding: 0.6rem 0.8rem;
+    border-radius: var(--radius-key);
+    background-color: rgba(242, 212, 107, 0.12);
+    color: var(--yellow);
+    font-size: 0.95rem;
+}
+
+#file-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+
+#file-list li {
+    padding: 0.8rem 0.1rem;
+    border-bottom: 1.5px dashed var(--line);
+}
+
+#file-list .file-name {
+    font-size: 1rem;
+    word-break: break-all;
+}
+
+#file-list progress {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    margin: 0.45rem 0 0.3rem;
+    border: none;
+    border-radius: 3px;
+    background-color: var(--board-deep);
+    overflow: hidden;
+}
+
+#file-list progress::-webkit-progress-bar {
+    background-color: var(--board-deep);
+}
+
+#file-list progress::-webkit-progress-value {
+    background-color: var(--yellow);
+}
+
+#file-list progress::-moz-progress-bar {
+    background-color: var(--yellow);
+}
+
+#file-list .file-status {
+    font-size: 0.9rem;
+    color: var(--dust);
+}
+
+#file-list li.done .file-status {
+    color: var(--chalk);
+}
+
+#file-list li.done progress {
+    opacity: 0.35;
+}
+
+#file-list li.failed .file-status {
+    color: var(--pink);
+}
+
+/* ---------- Keys (keycaps) ---------- */
+
+#keys {
+    padding: 0;
+    justify-content: end;
+    gap: 0;
+}
+
+#keys .page {
+    display: grid;
+    gap: 0.6rem;
+    min-height: 0;
+    min-width: 0;
+    grid-auto-rows: minmax(min-content, 5.5rem);
+    grid-auto-columns: minmax(min-content, 7rem);
+    padding: 0.75rem 0.75rem calc(0.75rem + var(--safe-bottom));
+}
+
+#keys .page .buttons {
+    display: flex;
+    gap: 0.6rem;
+}
+
+#keys .page button {
+    width: 100%;
+    height: 100%;
+    min-height: 3.5rem;
+    border-radius: var(--radius-key);
+    background-color: var(--board-raised);
+    border-bottom: 3px solid rgba(0, 0, 0, 0.3);
+    font-family: "icon", var(--font);
+    font-size: 1.9rem;
+}
+
+#keys > .pill {
+    position: absolute;
+    top: calc(0.75rem + var(--safe-top));
+}
+
+#keys > .pill.left {
+    left: 0.75rem;
+}
+
+#keys > .pill.right {
+    right: 0.75rem;
+}
+
+/* ---------- Text input ---------- */
+
+.buttons {
+    display: flex;
+    flex-direction: row;
+    min-height: 0;
+    min-width: 0;
+}
+
+.scene > .grow,
+.buttons > .grow {
+    flex-grow: 1;
+}
+
+#text-input {
+    align-items: stretch;
+    flex-direction: row;
+    gap: 0.6rem;
+    padding: calc(0.75rem + var(--safe-top)) 0.75rem calc(0.75rem + var(--safe-bottom));
+}
+
+#text-input textarea {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-btn);
+    resize: none;
+    background-color: var(--board-deep);
+    color: var(--chalk);
+    font: inherit;
+    font-size: 1.35rem;
+    line-height: 1.5;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+#text-input textarea::placeholder {
+    color: var(--dust);
+    opacity: 0.7;
+    font-size: 1rem;
+}
+
+#text-input .buttons {
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+#text-input .buttons > button {
+    min-width: 4rem;
+    min-height: 3.5rem;
+    border-radius: var(--radius-key);
+    background-color: var(--board-raised);
+    border-bottom: 3px solid rgba(0, 0, 0, 0.3);
+    font-family: "icon", var(--font);
+    font-size: 1.8rem;
+}
+
+/* Yellow only when it sends (with text); empty, it goes back */
+#text-input #send-text.ready {
+    background-color: var(--yellow);
+    color: var(--board-deep);
+}
+
+/* Only Safari for iOS: the virtual keyboard can overlay content */
+@supports (-webkit-touch-callout: none) {
+    #text-input .buttons > button:last-child {
+        display: flex;
+        padding-top: 0.6em;
+        justify-content: center;
+    }
+}
+
+/* Portrait orientation (not for Safari on iOS) */
+@supports not (-webkit-touch-callout: none) { @media (max-aspect-ratio: 4/3) {
+    #text-input {
+        flex-direction: column;
+    }
+
+    #text-input .buttons {
+        flex-direction: row;
+    }
+} }
+
+/* ---------- Notice (e.g. input blocked by UAC) ---------- */
+
+#notice {
+    position: fixed;
+    left: 50%;
+    bottom: calc(5.5rem + var(--safe-bottom));
+    transform: translateX(-50%);
+    width: min(24rem, calc(100% - 2rem));
+    box-sizing: border-box;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-btn);
+    background-color: var(--board-deep);
+    border: 1.5px solid var(--yellow);
+    color: var(--chalk);
+    font-size: 0.95rem;
+    line-height: 1.55;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    z-index: 10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button,
+    .pad-hint,
+    .code-cells .cell {
+        transition: none;
+    }
+}

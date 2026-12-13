@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
+<meta name="theme-color" content="#24382F">
+<script src="app/main.mjs" type="module"></script>
+<title>Remote Touchpad</title>
+<link href="main.css" media="screen" rel="stylesheet">
+<link href="icon.png" type="image/png" rel="icon">
+
+<div id="opening" class="scene message-scene">
+    <noscript><p class="title">需要启用 JavaScript</p></noscript>
+    <p id="opening-message" class="title">正在连接…</p>
+</div>
+
+<div id="request" class="scene form-scene">
+    <div class="sheet">
+        <h1>用手机控制这台电脑</h1>
+        <p class="lead">输入电脑屏幕上显示的 8 位验证码</p>
+        <label class="code-cells" for="access-code">
+            <input id="access-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8"
+                   autocomplete="one-time-code" enterkeyhint="go" aria-label="8 位验证码">
+            <span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span>
+            <span class="cell gap"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span>
+        </label>
+        <p id="request-error" class="error hidden" role="alert"></p>
+        <button id="connect-button" class="btn primary" onclick="app.connectWithCode()">连接</button>
+
+        <div class="alt">
+            <h2>看不到电脑屏幕？</h2>
+            <p class="lead">发出申请后，由电脑前的人点“是”同意。</p>
+            <input id="device-name" class="field" type="text" maxlength="20"
+                   placeholder="你的名字（可不填）" autocomplete="nickname" enterkeyhint="go">
+            <button class="btn" onclick="app.requestControl()">申请授权</button>
+        </div>
+    </div>
+</div>
+
+<div id="pending" class="scene message-scene">
+    <p class="title">等电脑同意</p>
+    <p id="pending-code" class="check-code"></p>
+    <p class="lead">电脑上会弹出一个窗口。请核对窗口里的号码和上面一致，再点“是”。</p>
+    <button class="btn" onclick="app.cancelRequest()">取消申请</button>
+</div>
+
+<div id="rejected" class="scene message-scene">
+    <p id="rejected-message" class="title"></p>
+    <button class="btn primary" onclick="app.requestControl()">重新申请</button>
+    <button class="btn quiet" onclick="app.cancelRequest()">改用验证码</button>
+</div>
+
+<div id="closed" class="scene message-scene">
+    <p class="title">连接已断开</p>
+    <p class="lead">电脑上的程序可能已经关闭，或者手机和电脑不在同一个网络。</p>
+    <button class="btn primary" onclick="location.reload()">重新连接</button>
+</div>
+
+<div id="pad" class="scene touch-input mouse-input keyboard-input allow-fullscreen">
+    <div class="chalk-layer" aria-hidden="true"></div>
+    <div class="pad-hint" aria-hidden="true">
+        <p>一指滑动，移动鼠标</p>
+        <p>轻点是左键，两指轻点是右键</p>
+        <p>两指滑动，滚动页面</p>
+        <p>轻点后按住滑动，拖动</p>
+    </div>
+    <nav class="dock">
+        <button onclick="app.showKeys()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 9.5h1M11.5 9.5h1M16 9.5h1M7 13h1M11.5 13h1M16 13h1M8.5 16h7"/></svg>
+            <span>按键</span>
+        </button>
+        <button id="files-button" class="hidden" onclick="app.showFiles()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>
+            <span>发文件</span>
+        </button>
+        <button class="visble-if-fullscreen-enabled" onclick="app.toggleFullscreen()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+            <span>全屏</span>
+        </button>
+        <button onclick="app.showTextInput()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>
+            <span>打字</span>
+        </button>
+    </nav>
+</div>
+
+<div id="files" class="scene allow-fullscreen">
+    <header class="bar">
+        <button class="pill" onclick="history.back()">返回</button>
+        <h1>发文件到电脑</h1>
+    </header>
+    <p id="files-link-status" class="link-status hidden">触摸板连接断了，正在重连。发文件不受影响。</p>
+    <p class="lead">文件会存到电脑的“下载”文件夹，可以一次选多个。</p>
+    <input id="file-input" type="file" multiple hidden>
+    <button class="btn primary" onclick="app.pickFiles()">选择文件</button>
+    <ul id="file-list"></ul>
+</div>
+
+<div id="text-input" class="scene">
+    <textarea class="grow" cols=1 rows=1 placeholder="在这里输入，点右边的按钮发到电脑"></textarea>
+    <div class="buttons">
+        <button onclick="app.showKeys('text-input', 1)">≡</button>
+        <button class="grow" id="send-text" data-send-content="➣" data-back-content="⯇"></button>
+    </div>
+</div>
+
+<div id="keys" class="scene touch-input mouse-input keyboard-input allow-fullscreen">
+    <div class="page">
+        <div class="buttons" style="grid-column: 1 / 4">
+            <button onclick="app.key(app.KEY_BROWSER_BACK)">⭠</button>
+            <button onclick="app.key(app.KEY_SUPER)">🪟</button>
+            <button onclick="app.key(app.KEY_BROWSER_FORWARD)">⭢</button>
+        </div>
+        <div class="buttons" style="grid-column: 1 / 4">
+            <button onclick="app.key(app.KEY_MEDIA_PREV_TRACK)">⏮</button>
+            <button onclick="app.key(app.KEY_MEDIA_PLAY_PAUSE)">⏯</button>
+            <button onclick="app.key(app.KEY_MEDIA_NEXT_TRACK)">⏭</button>
+        </div>
+        <div class="buttons" style="grid-column: 1 / 4">
+            <button onclick="app.key(app.KEY_VOLUME_DOWN)">🔉</button>
+            <button onclick="app.key(app.KEY_VOLUME_MUTE)">🔇</button>
+            <button onclick="app.key(app.KEY_VOLUME_UP)">🔊</button>
+        </div>
+    </div>
+    <div class="page">
+        <div class="buttons" style="grid-column: 1 / 4">
+            <button onclick="app.key(app.KEY_BACK_SPACE)">⌫</button>
+            <button onclick="app.key(app.KEY_RETURN)">⮠</button>
+            <button onclick="app.key(app.KEY_DELETE)">⌦</button>
+        </div>
+        <div class="buttons" style="grid-column: 1 / 4">
+            <button onclick="app.key(app.KEY_HOME)">⭰</button>
+            <button onclick="app.key(app.KEY_UP)">↑</button>
+            <button onclick="app.key(app.KEY_END)">⭲</button>
+        </div>
+        <div class="buttons" style="grid-column: 1 / 4">
+            <button onclick="app.key(app.KEY_LEFT)">←</button>
+            <button onclick="app.key(app.KEY_DOWN)">↓</button>
+            <button onclick="app.key(app.KEY_RIGHT)">→</button>
+        </div>
+    </div>
+    <div class="page">
+        <button onclick="app.key(app.KEY_BACK_SPACE)">⌫</button>
+        <button onclick="app.text(this.textContent)">/</button>
+        <button onclick="app.text(this.textContent)">*</button>
+        <button onclick="app.text(this.textContent)">-</button>
+
+        <button style="grid-row: 2" onclick="app.text(this.textContent)">7</button>
+        <button onclick="app.text(this.textContent)">8</button>
+        <button onclick="app.text(this.textContent)">9</button>
+        <button onclick="app.text(this.textContent)">+</button>
+
+        <button style="grid-row: 3" onclick="app.text(this.textContent)">4</button>
+        <button onclick="app.text(this.textContent)">5</button>
+        <button onclick="app.text(this.textContent)">6</button>
+        <button onclick="app.text(this.textContent)">=</button>
+
+        <button style="grid-row: 4" onclick="app.text(this.textContent)">1</button>
+        <button onclick="app.text(this.textContent)">2</button>
+        <button onclick="app.text(this.textContent)">3</button>
+        <button style="grid-row: 4 / 6; grid-column: 4" onclick="app.key(app.KEY_RETURN)">⮠</button>
+
+        <button style="grid-row: 5; grid-column: 1 / 3" onclick="app.text(this.textContent)">0</button>
+        <button onclick="app.text(this.textContent)"><script>document.write(Intl.NumberFormat().formatToParts(1.1).find(x => x.type === "decimal").value)</script></button>
+    </div>
+    <button class="top right pill" onclick="app.setKeysPage(1, true)">换一组</button>
+    <button class="top left pill" onclick="history.back()">返回</button>
+</div>
+
+<div id="mouse" class="scene keyboard-input allow-fullscreen">
+    <p class="background">鼠标</p>
+</div>
+
+<div id="notice" class="hidden" role="status"></div>

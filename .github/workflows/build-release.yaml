@@ -1,0 +1,49 @@
+name: Build release
+on:
+  release:
+    types: [published]
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    runs-on: ${{ matrix.runtime }}
+    strategy:
+      matrix:
+        include:
+          - runtime: windows-2025-vs2026
+            os: windows
+            arch: amd64
+            tags: []
+          - runtime: macos-26-intel
+            os: darwin
+            arch: amd64
+            tags: []
+          - runtime: macos-26
+            os: darwin
+            arch: arm64
+            tags: []
+    env:
+      GOOS: ${{ matrix.os }}
+      GOARCH: ${{ matrix.arch }}
+      GOFLAGS: -tags=${{ join(matrix.tags, ',') }}
+      CGO_ENABLED: '1'
+      OUTPUT_FILE: remote-touchpad_${{ matrix.os }}_${{ matrix.arch }}${{ matrix.os == 'windows' && '.exe' || '' }}
+      # Windows: GUI program, no console window on double click
+      LDFLAGS: ${{ matrix.os == 'windows' && '-H=windowsgui' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Go Build
+        run: go build -ldflags="$LDFLAGS" -o "$OUTPUT_FILE" .
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" "$OUTPUT_FILE"

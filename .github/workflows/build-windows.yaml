@@ -1,0 +1,25 @@
+name: Build Windows exe
+on:
+  push:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-2025-vs2026
+    env:
+      CGO_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Go Build
+        run: go build -ldflags=-H=windowsgui -o remote-touchpad_windows_amd64.exe .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: remote-touchpad_windows_amd64
+          path: remote-touchpad_windows_amd64.exe

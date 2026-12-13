@@ -1,0 +1,47 @@
+app-id: com.github.unrud.RemoteTouchpad
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: remote-touchpad
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.golang
+finish-args:
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --share=ipc # Required by Flathub linter
+  - --share=network
+modules:
+  - name: remote-touchpad
+    buildsystem: simple
+    build-commands:
+      - . /usr/lib/sdk/golang/enable.sh; go build -tags portal,x11
+      - install -Dm0755 -t /app/bin remote-touchpad
+      - install -Dm0755 -t /app/bin desktop/remote-touchpad-wait-on-error
+      - install -Dm0644 -t /app/share/metainfo desktop/com.github.unrud.RemoteTouchpad.metainfo.xml
+      - install -Dm0644 -t /app/share/applications desktop/com.github.unrud.RemoteTouchpad.desktop
+      - install -Dm0644 -t /app/share/icons/hicolor/scalable/apps desktop/com.github.unrud.RemoteTouchpad.svg
+    sources:
+      - type: git
+        path: ..
+      - type: git
+        url: https://github.com/godbus/dbus
+        tag: v5.2.4
+        commit: 4e46d5eb6d1926b98ce405d4909cf3588698ace5
+        dest: vendor/github.com/godbus/dbus/v5
+      - type: git
+        url: https://github.com/skip2/go-qrcode
+        commit: da1b6568686e89143e94f980a98bc2dbd5537f13
+        dest: vendor/github.com/skip2/go-qrcode
+      - type: git
+        url: https://github.com/golang/net
+        tag: v0.63.0
+        commit: e573c118f8a9bddf68306f814cd38dbe11bf7b10
+        dest: vendor/golang.org/x/net
+      - type: git
+        url: https://github.com/golang/sys
+        tag: v0.50.0
+        commit: 00227f1d192842e243cba7763c1f9a1fcb1c4344
+        dest: vendor/golang.org/x/sys
+      - type: file
+        path: modules.txt
+        dest: vendor
