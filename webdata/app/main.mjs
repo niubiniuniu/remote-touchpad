@@ -218,6 +218,7 @@ window.app = {
     requestControl: requestControl,
     connectWithCode: connectWithCode,
     showFiles: ui.showFiles.bind(ui),
+    goBack: ui.goBack.bind(ui),
     pickFiles: () => fileInput.click(),
     cancelRequest: cancelRequest,
     key: inputController.keyboardKey.bind(inputController),

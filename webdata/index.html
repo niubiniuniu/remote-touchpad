@@ -85,7 +85,7 @@
 
 <div id="files" class="scene allow-fullscreen">
     <header class="bar">
-        <button class="pill" onclick="history.back()">返回</button>
+        <button class="pill" onclick="app.goBack()">返回</button>
         <h1>发文件到电脑</h1>
     </header>
     <p id="files-link-status" class="link-status hidden">触摸板连接断了，正在重连。发文件不受影响。</p>
@@ -96,10 +96,16 @@
 </div>
 
 <div id="text-input" class="scene">
-    <textarea class="grow" cols=1 rows=1 placeholder="在这里输入，点右边的按钮发到电脑"></textarea>
-    <div class="buttons">
-        <button onclick="app.showKeys('text-input', 1)">≡</button>
-        <button class="grow" id="send-text" data-send-content="➣" data-back-content="⯇"></button>
+    <header class="bar">
+        <button class="pill" onclick="app.goBack()">返回</button>
+        <h1>打字</h1>
+    </header>
+    <div class="text-body">
+        <textarea class="grow" cols=1 rows=1 placeholder="在这里输入文字，点“发送”打到电脑上"></textarea>
+        <div class="buttons">
+            <button onclick="app.showKeys('text-input', 1)" aria-label="按键">≡</button>
+            <button class="grow" id="send-text">发送</button>
+        </div>
     </div>
 </div>
 
@@ -163,7 +169,7 @@
         <button onclick="app.text(this.textContent)"><script>document.write(Intl.NumberFormat().formatToParts(1.1).find(x => x.type === "decimal").value)</script></button>
     </div>
     <button class="top right pill" onclick="app.setKeysPage(1, true)">换一组</button>
-    <button class="top left pill" onclick="history.back()">返回</button>
+    <button class="top left pill" onclick="app.goBack()">返回</button>
 </div>
 
 <div id="mouse" class="scene keyboard-input allow-fullscreen">

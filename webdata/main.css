@@ -565,9 +565,18 @@ button:active {
 
 #text-input {
     align-items: stretch;
-    flex-direction: row;
-    gap: 0.6rem;
+    justify-content: flex-start;
+    flex-direction: column;
+    gap: 0.75rem;
     padding: calc(0.75rem + var(--safe-top)) 0.75rem calc(0.75rem + var(--safe-bottom));
+}
+
+#text-input .text-body {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    min-height: 0;
+    gap: 0.6rem;
 }
 
 #text-input textarea {
@@ -607,6 +616,14 @@ button:active {
     font-size: 1.8rem;
 }
 
+#text-input #send-text {
+    font-family: var(--font);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--dust);
+}
+
 /* Yellow only when it sends (with text); empty, it goes back */
 #text-input #send-text.ready {
     background-color: var(--yellow);
@@ -624,7 +641,7 @@ button:active {
 
 /* Portrait orientation (not for Safari on iOS) */
 @supports not (-webkit-touch-callout: none) { @media (max-aspect-ratio: 4/3) {
-    #text-input {
+    #text-input .text-body {
         flex-direction: column;
     }
 
@@ -661,4 +678,10 @@ button:active {
     .code-cells .cell {
         transition: none;
     }
+}
+
+#text-input .text-body > .grow {
+    flex-grow: 1;
+    min-height: 0;
+    min-width: 0;
 }

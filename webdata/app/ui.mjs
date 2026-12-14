@@ -40,6 +40,7 @@ const filesScene = document.getElementById("files");
 const openingMessage = document.getElementById("opening-message");
 const filesLinkStatus = document.getElementById("files-link-status");
 const notice = document.getElementById("notice");
+const BACK_FALLBACK_DELAY = 300; // milliseconds
 const NOTICE_DURATION = 5000; // milliseconds
 const filesButton = document.getElementById("files-button");
 
@@ -184,7 +185,6 @@ export default class UI {
             textInput.value = newValue;
         }
         sessionStorage.setItem("text-input", textInput.value);
-        sendText.textContent = sendText.getAttribute(`data-${textInput.value ? "send" : "back"}-content`);
         sendText.classList.toggle("ready", !!textInput.value);
         textInput.focus();
     }
@@ -204,8 +204,27 @@ export default class UI {
             this.#inputController.keyboardText(text);
             this.#updateTextInput("");
         } else {
-            history.back();
+            textInput.focus();
         }
+    }
+
+    // Back to the previous page (touchpad, or the text page from keys).
+    // Some in-app browsers (WeChat) ignore history.back() or don't fire
+    // popstate; then the page is switched here.
+    goBack() {
+        const before = history.state;
+        if (!before) {
+            this.#update();
+            return;
+        }
+        history.back();
+        setTimeout(() => {
+            if (history.state === before) {
+                const parent = before.startsWith("keys:text-input") ? "text-input" : null;
+                history.replaceState(parent, "");
+                this.#update();
+            }
+        }, BACK_FALLBACK_DELAY);
     }
 
     #showScene(scene) {
